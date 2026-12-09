@@ -1,0 +1,21 @@
+# 虚拟环境
+.venv/
+venv/
+
+# 构建产物 / 固件
+work/
+*.bin
+*.img
+*.squashfs
+*.encrypt
+
+# 日志与抓包
+logs/
+*.log
+screenlog.*
+
+# 第三方源码（用 scripts/fetch-sources.sh 拉取）
+src/
+
+# macOS
+.DS_Store
