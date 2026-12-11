@@ -42,7 +42,7 @@ iPhone ──Wi-Fi──> shairport-sync ──> ALSA dmixer ──────�
 | nqptp | 最新版 |
 | 主机 | macOS（Apple Silicon） |
 
-**其他型号/固件没有验证过，不要直接照搬。**
+**其他型号/固件没有验证过，不要直接照搬。** 以上流程**仅在 macOS（Apple Silicon）上完整实现过，Windows 未测试**，不确定能否同样操作。
 
 ## 风险（务必读）
 
