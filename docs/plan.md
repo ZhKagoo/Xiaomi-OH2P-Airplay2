@@ -1,31 +1,58 @@
-# 前期准备记录
+# 开发记录
 
-## 已完成（Mac 上）
+## 已完成（2026-12-11）
 
-- [x] Homebrew：`squashfs`、`libusb`、`libusb-compat`、`zig`、`rustup`
-- [x] Amlogic `update` 工具 1.7.5，SHA-256 `19f37cc1…3c949b30` 与项目一致
-- [x] Python venv + `pyusb`（本项目 `.venv/`）
-- [x] 刷机脚本与补丁（`firmware/`，源自 zongzhu-bot）
-- [x] shairport-sync 5.6.3、nqptp 源码（`scripts/fetch-sources.sh`）
+### 刷机
 
-## 待 Pro 到货
+- [x] 查官方固件包（`ota_query.py`，1.62.2）
+- [x] MD5 校验
+- [x] 解包 + 打 4 个补丁（开 SSH / root / 关 OTA / init.sh）
+- [x] 只读备份 6 个分区
+- [x] 判断当前 slot（boot1/system1 是官方 → 刷 slot0）
+- [x] 刷入 slot0，逐字节核对，切换启动参数
+- [x] SSH 验证 root、`/data` 可写、OTA 已关
 
-- [ ] 记录固件版本与 SN（底部标签）
-- [ ] `ota_query.py` 查官方固件包
-- [ ] `build_image.sh` 解包打补丁（零风险）
-- [ ] 只读备份 6 个分区
-- [ ] 刷 A/B 的一边
-- [ ] SSH 验证 root / 可写 /data
-- [ ] 交叉编译 shairport-sync + nqptp（需要 OH2P 的 sysroot）
-- [ ] ALSA 共存方案（dmix / PipeWire）
-- [ ] 开机自启（/data/init.sh）
+### 交叉编译
 
-## 依赖清单（shairport-sync）
+- [x] Debian stretch armhf 容器（glibc 2.24，目标 2.25）
+- [x] libplist 2.3.0（autotools，补 `.tarball-version`）
+- [x] shairport-sync 5.8.2（`--with-alsa --with-dns_sd --with-ffmpeg --with-airplay-2`）
+- [x] nqptp
+- [x] Linux `uuid_generate_sha1` fallback（OpenSSL SHA-1）
 
-`libpopt`、`libconfig`、`ALSA`、`avahi`、`openssl`、`libsoxr`、`ffmpeg`
+### 部署与验证
 
-## 风险
+- [x] 二进制 + 96 个依赖库传到 `/data/airplay`
+- [x] mDNS 用系统 `libdns_sd.so`（avahi 兼容层注册失败）
+- [x] nqptp 监听 UDP 319/320
+- [x] shairport-sync 监听 TCP 7000
+- [x] iPhone 投送成功，延迟约 0.5s
+- [x] 音量映射调到 `range=60 / max=-14dB / dasl_tapered`
+- [x] 小爱语音与 AirPlay 音量互不影响
+- [x] `/data/init.sh` 开机自启
 
-- 刷机变砖（A/B 有退路）
-- 保修
-- 交叉编译 + ALSA 共存未验证
+## 待验证
+
+- [ ] C 口音频输入（UAC2Gadget）与 AirPlay 是否互不影响
+- [ ] 断电重启后自启是否可靠
+- [ ] 长时间播放稳定性
+
+## 可选需求
+
+- [ ] 小爱说话时自动 duck AirPlay 音量（方案 A：监听 `/tmp/mis_audio.fifo`，需改 `asound.conf` 加独立 softvol）
+
+## 踩过的坑
+
+| 问题 | 解决 |
+|---|---|
+| 缺 `plistutil` / `xxd` | `libplist-utils` / `vim-common` |
+| stretch 的 libplist 1.12 太老 | 源码编译 2.3.0 |
+| GitHub 归档没有 `CMakeLists.txt` | libplist 2.3.0 用 autotools，不是 cmake |
+| 归档缺 `.tarball-version` | `echo 2.3.0 > .tarball-version` |
+| libplist 要 Python | `python3` + `python3-dev` |
+| 缺 libsodium / libgcrypt / uuid | `libsodium-dev` / `libgcrypt20-dev` / `uuid-dev` |
+| `uuid_generate_sha1` 未定义 | 给 Linux 加 OpenSSL fallback |
+| scp 报 sftp-server 不存在 | `scp -O`（旧协议） |
+| SSH 后台进程被杀 | 用 `start-stop-daemon -S -b` |
+| avahi 兼容层 mDNS 注册失败（-65537） | 改用系统 `libdns_sd.so` |
+| 手机一格音量太响 | `volume_max_db` 逐级降到 -14.0 |
