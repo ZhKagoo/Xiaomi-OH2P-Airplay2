@@ -158,10 +158,17 @@ docs/        开发记录
 
 ## 致谢
 
-- 刷机方案：[Liu-zhongxian/zongzhu-bot](https://github.com/Liu-zhongxian/zongzhu-bot/tree/main/zongzhu-speaker)（MIT）
-- AirPlay2 接收：[mikebrady/shairport-sync](https://github.com/mikebrady/shairport-sync)（GPL-3.0）
-- 时钟同步：[mikebrady/nqptp](https://github.com/mikebrady/nqptp)（GPL-3.0）
-- Amlogic 刷机工具：[khadas/utils](https://github.com/khadas/utils)
+本项目建立在以下开源项目之上：
+
+| 项目 | 用途 | 许可证 |
+|---|---|---|
+| [Liu-zhongxian/zongzhu-bot](https://github.com/Liu-zhongxian/zongzhu-bot/tree/main/zongzhu-speaker) | 刷机脚本与固件补丁 | MIT |
+| [coderzc/open-xiaoai](https://github.com/coderzc/open-xiaoai) | 补丁的原始来源 | MIT |
+| [mikebrady/shairport-sync](https://github.com/mikebrady/shairport-sync) | AirPlay 2 接收 | GPL-3.0 |
+| [mikebrady/nqptp](https://github.com/mikebrady/nqptp) | PTP 时钟同步 | GPL-3.0 |
+| [khadas/utils](https://github.com/khadas/utils) | Amlogic `update` 刷机工具 | 见上游 |
+
+特别感谢 **Mike Brady** 和 Shairport Sync 的所有贡献者——没有他们多年的逆向工作，就没有这个项目。
 
 ## 许可证
 
