@@ -68,3 +68,19 @@ python3 -m venv .venv && .venv/bin/pip install pyusb
 - 刷机方案：[Liu-zhongxian/zongzhu-bot](https://github.com/Liu-zhongxian/zongzhu-bot/tree/main/zongzhu-speaker)
 - AirPlay 接收：[mikebrady/shairport-sync](https://github.com/mikebrady/shairport-sync)（5.6.3）
 - 时钟依赖：[mikebrady/nqptp](https://github.com/mikebrady/nqptp)
+
+## 实测结果（2026-12-11）
+
+- 刷机：OH2P 固件 1.62.2，A/B 分区刷 slot0，slot1 保留官方系统
+- 交叉编译：Debian stretch armhf 容器（glibc 2.24，目标 2.25），shairport-sync 5.8.2 + nqptp
+- 部署：`/data/airplay/{bin,lib,etc}`，`LD_LIBRARY_PATH=/data/airplay/lib`
+- mDNS：用系统 `libdns_sd.so`（mDNSResponder），不要用容器自带的 avahi 兼容层
+- 音频：输出到 ALSA `dmixer`，与小爱共存，互不抢设备
+- 音量：`volume_range_db=60`、`volume_max_db=-14.0`、`dasl_tapered`，实测小爱语音不受 AirPlay 音量影响
+- 延迟：AirPlay 2 缓冲模式，主观“几乎无延迟”（约 0.5s）
+- 开机自启：`/data/init.sh`，由补丁 `04-start` 的 rc.local 调用
+
+### 已知问题
+
+- `uuid_generate_sha1` 在目标机 libuuid 1.3.0 里不存在，已给 Linux 加 OpenSSL SHA-1 fallback（`utilities/generate_device_uuid.c`）
+- 依赖库共 96 个、约 59MB，全部放在 `/data/airplay/lib`
