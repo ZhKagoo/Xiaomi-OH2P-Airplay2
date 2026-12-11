@@ -1,5 +1,7 @@
 # Xiaomi 智能音箱 Pro（OH2P）· AirPlay 2
 
+[English](README.en.md)
+
 给 **Xiaomi 智能音箱 Pro（型号 OH2P）** 刷补丁固件，然后在音箱上运行 `shairport-sync`，让它**原生支持 AirPlay 2**，同时**保留小爱同学的全部功能**。
 
 > ⚠️ **这是硬改方案，会失去保修、有变砖风险。** 只在 OH2P 固件 **1.62.2** 上完整验证过。请先读完「风险」再动手。
