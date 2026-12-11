@@ -65,6 +65,7 @@ iPhone ──Wi-Fi──> shairport-sync ──> ALSA dmixer ──────�
 brew install squashfs libusb libusb-compat zig
 python3 -m venv .venv
 .venv/bin/pip install pyusb
+bash scripts/fetch-update.sh   # 下载 Amlogic update 工具并校验 SHA-256
 ```
 
 ### 1. 零风险验证（不碰音箱）
@@ -149,7 +150,7 @@ firmware/    刷机脚本与补丁（源自 zongzhu-bot，MIT）
   flash_slot.sh    写 A/B 的一边
   aml_wait.py      等待 Amlogic 刷机模式
   patches/         开 SSH / root / 关 OTA / 开机自启
-  tools/update     Amlogic update 工具 1.7.5
+  tools/update     Amlogic update 工具（用 scripts/fetch-update.sh 下载，仓库不分发）
 deploy/      部署脚本、shairport-sync 配置、init.sh
 scripts/     交叉编译与拉源码
 docs/        开发记录

@@ -43,6 +43,35 @@ echo "== libplist 安装完成 =="
 ' 2>&1 | tail -15
 fi
 
+# 目标机 libuuid 1.3.0 没有 uuid_generate_sha1，给 shairport-sync 打 OpenSSL fallback
+python3 - <<'PY'
+p = 'src/shairport-sync/utilities/generate_device_uuid.c'
+s = open(p).read()
+if 'SHA_CTX' not in s:
+    old = '#endif\n\n#include "definitions.h"'
+    new = '''#else
+#include <openssl/sha.h>
+static void uuid_generate_sha1(uuid_t out, const uuid_t ns, const char *name, size_t len) {
+  unsigned char digest[SHA_DIGEST_LENGTH];
+  SHA_CTX ctx;
+  SHA1_Init(&ctx);
+  SHA1_Update(&ctx, ns, sizeof(uuid_t));
+  SHA1_Update(&ctx, name, len);
+  SHA1_Final(digest, &ctx);
+  memcpy(out, digest, sizeof(uuid_t));
+  out[6] = (out[6] & 0x0F) | 0x50; // version 5
+  out[8] = (out[8] & 0x3F) | 0x80; // RFC 4122 variant
+}
+#endif
+
+#include "definitions.h"'''
+    assert old in s, 'uuid fallback patch: pattern not found'
+    open(p, 'w').write(s.replace(old, new, 1))
+    print('patched uuid fallback')
+else:
+    print('uuid fallback already present')
+PY
+
 echo "== 编译 shairport-sync =="
 docker exec "$CT" bash -c '
 set -e
