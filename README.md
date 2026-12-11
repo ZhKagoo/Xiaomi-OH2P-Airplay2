@@ -8,13 +8,12 @@
 
 | 项目 | 结果 |
 |---|---|
-| AirPlay 2 | ✅ iPhone / Mac 可直接投送 |
-| 延迟 | AirPlay 2 缓冲模式，约 0.5 秒，主观"几乎无感" |
-| 音量 | iPhone 音量条可调；已调成低音量起步不炸 |
+| AirPlay 2 | ✅ iPhone / iPad / Mac 可直接投送 |
+| 延迟 | AirPlay 2 缓冲模式，约 0.5 秒 |
+| 音量 | 投送端音量条可调 |
 | 小爱功能 | ✅ 语音、音乐、蓝牙、DLNA 全部保留 |
-| 音频共存 | AirPlay 与小爱走 ALSA `dmix` 混音，互不抢设备 |
-| C 口音频输入 | ⚠️ 未验证是否与 AirPlay 互不影响 |
-| 开机自启 | ✅ 断电重启后自动运行（已实测） |
+| 音频共存 | AirPlay 与小爱走 ALSA `dmix` 混音，不抢设备 |
+| 开机自启 | ✅ 断电重启后自动运行 |
 
 ## 原理
 
@@ -42,15 +41,15 @@ iPhone ──Wi-Fi──> shairport-sync ──> ALSA dmixer ──────�
 | nqptp | 最新版 |
 | 主机 | macOS（Apple Silicon） |
 
-**其他型号/固件没有验证过，不要直接照搬。** 以上流程**仅在 macOS（Apple Silicon）上完整实现过，Windows 未测试**，不确定能否同样操作。
+**其他型号/固件没有验证过，不要直接照搬。** 以上流程**仅在 macOS（Apple Silicon）上完整实现过，Windows 未测试**，不确定能否实现。
 
 ## 风险（务必读）
 
 - **刷机可能变砖。** 方案只写 A/B 的一边，另一边是官方系统，出问题可以切回去；但刷机工具、USB 线、断电都可能出意外，**风险自负**。
-- **失去保修。** 改动系统会影响保修。
+- **失去保修。** 改动系统可能会影响保修。
 - **关掉了自动升级。** 官方更新不会自动装；要升级得切回官方分区，重新打补丁。
-- **固件不要上传。** 小米官方固件有版权，本仓库不包含，脚本从小米服务器查询下载。
-- **本项目与小米无关。** AirPlay 是 Apple 的协议，`shairport-sync` 是逆向实现，不保证未来 iOS 兼容。
+- **无官方固件** 小米官方固件有版权，本仓库不包含，脚本从小米服务器查询下载。
+- **本项目与小米无关。** AirPlay2 是 Apple 的协议，`shairport-sync` 是逆向实现，不保证未来 iOS 兼容。
 
 ## 前提
 
@@ -58,7 +57,7 @@ iPhone ──Wi-Fi──> shairport-sync ──> ALSA dmixer ──────�
 - Mac（Apple Silicon），**能传数据的 USB-C 线**
 - 音箱已配网，和 Mac 在同一局域网
 
-## 步骤
+## 步骤（建议直接丢给Agent帮忙完成就好）
 
 ### 0. 准备环境（Mac）
 
@@ -157,18 +156,10 @@ scripts/     交叉编译与拉源码
 docs/        开发记录
 ```
 
-## 贡献注意
-
-1. **别提交**：`work/`（固件包、备份、日志）、`.venv/`、密码、Cookie、SN
-2. **别上传小米固件**：有版权，仓库里只放"下载脚本"
-3. **许可证**：本仓库 MIT；`shairport-sync` 是 GPL-3.0，编译使用没问题，但如果你分发修改过的 shairport-sync 源码，要遵守 GPL
-4. **README 写清风险和已验证范围**，避免别人照搬翻车
-5. 提交前跑一遍 `git status`，确认没有敏感文件
-
 ## 致谢
 
 - 刷机方案：[Liu-zhongxian/zongzhu-bot](https://github.com/Liu-zhongxian/zongzhu-bot/tree/main/zongzhu-speaker)（MIT）
-- AirPlay 接收：[mikebrady/shairport-sync](https://github.com/mikebrady/shairport-sync)（GPL-3.0）
+- AirPlay2 接收：[mikebrady/shairport-sync](https://github.com/mikebrady/shairport-sync)（GPL-3.0）
 - 时钟同步：[mikebrady/nqptp](https://github.com/mikebrady/nqptp)（GPL-3.0）
 - Amlogic 刷机工具：[khadas/utils](https://github.com/khadas/utils)
 
