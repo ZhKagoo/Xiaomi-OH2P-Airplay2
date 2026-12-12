@@ -20,5 +20,5 @@ src/
 # macOS
 .DS_Store
 
-# 第三方刷机工具（用 scripts/fetch-update.sh 下载）
-firmware/tools/update
+# 第三方刷机工具（用 scripts/fetch-update.sh / fetch-update-windows.sh 下载）
+firmware/tools/
