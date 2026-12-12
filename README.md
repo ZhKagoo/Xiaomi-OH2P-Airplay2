@@ -166,6 +166,22 @@ volume_control_profile = "dasl_tapered";  // 按感知响度映射
 
 改完重启 shairport-sync 即可。
 
+## 小爱说话时自动降低 AirPlay 音量
+
+`deploy/duck.sh` 监控 `mico_aivs_lab`（小爱语音服务的 CPU 活动）：
+
+- 检测到小爱在对话/出声 → AirPlay 音量降到 **90%**
+- 静默 **1 秒** 后恢复 100%
+- 日志：`/data/airplay/duck.log`
+
+实现上，AirPlay 走独立的 `airplay_vol`（见 `deploy/asound.conf` 里的 `pcm.airplay`），不碰小爱自己的 `mysoftvol`；因为系统分区只读，shairport 启动脚本用 `ALSA_CONFIG_PATH=/data/airplay/asound.conf` 加载这份配置。
+
+不想用可以停掉：
+
+```bash
+ssh root@<音箱IP> 'start-stop-daemon -K -p /data/airplay/duck.pid'
+```
+
 ## 进程看护
 
 `nqptp` 或 `shairport-sync` 崩溃后不会自动恢复（表现为 iPhone 搜不到，或降级成 AirPlay 1）。`deploy/watchdog.sh` 每 20 秒检查一次，挂了自动拉起：
