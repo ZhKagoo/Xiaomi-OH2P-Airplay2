@@ -73,13 +73,17 @@ echo "== 目标：$USER@$IP:$REMOTE（端口 $PORT）"
 rsh "mkdir -p $REMOTE/bin $REMOTE/lib $REMOTE/etc $REMOTE/tmp"
 
 echo "== 传二进制和启动脚本"
-up "$BIN/shairport-sync" "$BIN/nqptp" "$SH/start-shairport.sh" "$SH/start-nqptp.sh" "$SH/watchdog.sh"
-rsh "cd $REMOTE/tmp && mv -f shairport-sync nqptp start-shairport.sh start-nqptp.sh watchdog.sh $REMOTE/bin/ && chmod +x $REMOTE/bin/*"
+up "$BIN/shairport-sync" "$BIN/nqptp" "$SH/start-shairport.sh" "$SH/start-nqptp.sh" "$SH/watchdog.sh" "$SH/duck.sh"
+rsh "cd $REMOTE/tmp && mv -f shairport-sync nqptp start-shairport.sh start-nqptp.sh watchdog.sh duck.sh $REMOTE/bin/ && chmod +x $REMOTE/bin/*"
 
 echo "== 传配置"
 if [ -f "$DIST/etc/shairport-sync.conf" ]; then up "$DIST/etc/shairport-sync.conf"
 else up deploy/shairport-sync.conf; fi
 rsh "mv -f $REMOTE/tmp/shairport-sync.conf $REMOTE/etc/"
+# AirPlay 独立音量层（duck 用）；用 ALSA_CONFIG_PATH 指向它，不改系统只读配置
+if [ -f "$DIST/asound.conf" ]; then up "$DIST/asound.conf"
+else up deploy/asound.conf; fi
+rsh "mv -f $REMOTE/tmp/asound.conf $REMOTE/asound.conf"
 
 echo "== 传依赖库（$(ls "$DIST/lib" | wc -l | tr -d ' ') 个）"
 if [ "$DRY" = 1 ]; then
@@ -95,9 +99,10 @@ if [ -f "$DIST/init.sh" ]; then up "$DIST/init.sh"; else up deploy/init.sh; fi
 rsh "mv -f $REMOTE/tmp/init.sh /data/init.sh && chmod +x /data/init.sh"
 
 echo "== 重启 nqptp + shairport-sync"
-rsh "pkill -f $REMOTE/bin/nqptp 2>/dev/null; pkill -f $REMOTE/bin/shairport-sync 2>/dev/null; sleep 1; true"
+rsh "pkill -f $REMOTE/bin/nqptp 2>/dev/null; pkill -f $REMOTE/bin/shairport-sync 2>/dev/null; pkill -f $REMOTE/bin/duck.sh 2>/dev/null; sleep 1; true"
 rsh "cd $REMOTE && LD_LIBRARY_PATH=$REMOTE/lib nohup $REMOTE/bin/nqptp >$REMOTE/nqptp.log 2>&1 & sleep 2; pgrep -f $REMOTE/bin/nqptp >/dev/null && echo nqptp-running || echo nqptp-failed"
-rsh "cd $REMOTE && LD_LIBRARY_PATH=$REMOTE/lib nohup $REMOTE/bin/shairport-sync -c $REMOTE/etc/shairport-sync.conf >$REMOTE/shairport.log 2>&1 & sleep 3; pgrep -f $REMOTE/bin/shairport-sync >/dev/null && echo shairport-running || echo shairport-failed"
+rsh "cd $REMOTE && LD_LIBRARY_PATH=$REMOTE/lib nohup $REMOTE/bin/start-shairport.sh >/dev/null 2>&1 & sleep 3; pgrep -f $REMOTE/bin/shairport-sync >/dev/null && echo shairport-running || echo shairport-failed"
+rsh "cd $REMOTE && nohup $REMOTE/bin/duck.sh >/dev/null 2>&1 & sleep 1; pgrep -f $REMOTE/bin/duck.sh >/dev/null && echo duck-running || echo duck-failed"
 rsh "tail -n 5 $REMOTE/shairport.log 2>/dev/null || true"
 
 echo
