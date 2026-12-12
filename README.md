@@ -166,7 +166,7 @@ volume_control_profile = "dasl_tapered";  // 按感知响度映射
 
 改完重启 shairport-sync 即可。
 
-## 小爱说话时自动降低 AirPlay 音量
+## 小爱说话时自动降低 AirPlay 音量（实验性，默认不启用）
 
 `deploy/duck.sh` 监控 `mico_aivs_lab`（小爱语音服务的 CPU 活动）：
 
@@ -176,11 +176,13 @@ volume_control_profile = "dasl_tapered";  // 按感知响度映射
 
 实现上，AirPlay 走独立的 `airplay_vol`（见 `deploy/asound.conf` 里的 `pcm.airplay`），不碰小爱自己的 `mysoftvol`；因为系统分区只读，shairport 启动脚本用 `ALSA_CONFIG_PATH=/data/airplay/asound.conf` 加载这份配置。
 
-不想用可以停掉：
+`deploy/duck.sh` 和 `deploy/asound.conf` 保留在仓库里，但 `init.sh` **默认不启动**，因为：
 
-```bash
-ssh root@<音箱IP> 'start-stop-daemon -K -p /data/airplay/duck.pid'
-```
+- CPU 检测（`mico_aivs_lab` / `mediaplayer`）在连续对话时不稳定，容易横跳
+- FIFO 修改时间检测在 OH2P 上无效（mtime 不更新）
+- 曾经用于“投送不卡”的 `disable_standby_mode` 会占住音频设备，导致小爱**云端问答/TTS 不播报**，已回退
+
+想手动试可以自己启动 `duck.sh`，但请先确认能接受横跳和小爱问答可能受影响。
 
 ## 进程看护
 
