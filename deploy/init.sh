@@ -1,9 +1,18 @@
 #!/bin/sh
 # OH2P AirPlay 2 开机自启（由 /etc/rc.local 调用）
 export LD_LIBRARY_PATH=/data/airplay/lib
-start-stop-daemon -K -p /data/airplay/nqptp.pid 2>/dev/null
+
+# 清掉旧进程
+start-stop-daemon -K -p /data/airplay/watchdog.pid 2>/dev/null
 start-stop-daemon -K -p /data/airplay/shairport.pid 2>/dev/null
+start-stop-daemon -K -p /data/airplay/nqptp.pid 2>/dev/null
 sleep 1
-start-stop-daemon -S -b -m -p /data/airplay/nqptp.pid -x /data/airplay/bin/nqptp
-sleep 2
+
+# nqptp 必须先起，shairport 启动时才能找到共享内存
+start-stop-daemon -S -b -m -p /data/airplay/nqptp.pid -x /data/airplay/bin/start-nqptp.sh
+sleep 3
 start-stop-daemon -S -b -m -p /data/airplay/shairport.pid -x /data/airplay/bin/start-shairport.sh
+sleep 1
+
+# 进程看护：挂了自动拉起
+start-stop-daemon -S -b -m -p /data/airplay/watchdog.pid -x /data/airplay/bin/watchdog.sh

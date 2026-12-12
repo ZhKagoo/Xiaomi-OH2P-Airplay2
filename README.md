@@ -135,6 +135,14 @@ volume_control_profile = "dasl_tapered";  // 按感知响度映射
 
 改完重启 shairport-sync 即可。
 
+## 进程看护
+
+`nqptp` 或 `shairport-sync` 崩溃后不会自动恢复（表现为 iPhone 搜不到，或降级成 AirPlay 1）。`deploy/watchdog.sh` 每 20 秒检查一次，挂了自动拉起：
+
+- 重启记录：`/data/airplay/watchdog.log`
+- 由 `init.sh` 开机启动
+- 注意：watchdog 只保证恢复，不解决崩溃根因
+
 ## 已知限制
 
 - `uuid_generate_sha1` 在目标机 libuuid 1.3.0 里不存在，本仓库的编译流程会给 Linux 打一个 OpenSSL SHA-1 fallback
