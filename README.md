@@ -43,7 +43,7 @@ iPhone ──Wi-Fi──> shairport-sync ──> ALSA dmixer ──────�
 | nqptp | 最新版 |
 | 主机 | macOS（Apple Silicon） |
 
-**其他型号/固件没有验证过，不要直接照搬。** 以上流程**仅在 macOS（Apple Silicon）上完整实现过**。**Windows 上镜像构建也能跑通**（用 MSYS2 装 `python/patch/openssl/squashfs-tools`，脚本会把 NTFS 存不下的符号链接、设备节点和权限位按官方清单还原回去）；二进制直接用 Releases 里的预编译包，**不用在 Windows 上编译**；只有改源码自己编时才需要 WSL2 或一台 Linux。详见 [docs/windows.md](docs/windows.md)。
+**其他型号/固件没有验证过，不要直接照搬。** 以上流程**仅在 macOS（Apple Silicon）上完整实现过**。**Windows 上镜像构建也能跑通**（刷机/部署的真机操作尚未验证）（用 MSYS2 装 `python/patch/openssl/squashfs-tools`，脚本会把 NTFS 存不下的符号链接、设备节点和权限位按官方清单还原回去）；二进制直接用 Releases 里的预编译包，**不用在 Windows 上编译**；只有改源码自己编时才需要 WSL2 或一台 Linux。详见 [docs/windows.md](docs/windows.md)。
 
 ## 风险（务必读）
 
