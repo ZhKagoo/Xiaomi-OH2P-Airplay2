@@ -44,7 +44,7 @@ iPhone ──Wi-Fi──> shairport-sync ──> ALSA dmixer ──────�
 | nqptp | latest |
 | Host OS | macOS (Apple Silicon) |
 
-**Other models/firmware are untested — do not blindly copy.** The whole procedure was only performed on **macOS (Apple Silicon)**; **Windows is untested**.
+**Other models/firmware are untested — do not blindly copy.** The whole procedure was only performed on **macOS (Apple Silicon)**. **The image build also works on Windows** (MSYS2 with `python/patch/openssl/squashfs-tools`; the script restores the symlinks, device node and permission bits that NTFS cannot store, using the official image's listing). Binaries come straight from the prebuilt bundle in Releases — **nothing needs to be compiled on Windows**; rebuilding from source still needs WSL2 or a Linux box. See [docs/windows.md](docs/windows.md).
 
 ## Risks
 
@@ -57,8 +57,9 @@ iPhone ──Wi-Fi──> shairport-sync ──> ALSA dmixer ──────�
 ## Prerequisites
 
 - Xiaomi Smart Speaker Pro (OH2P), firmware 1.62.2
-- macOS (Apple Silicon) and a **data-capable USB-C cable**
-- Speaker on the same LAN as the Mac
+- A host running **macOS, Windows or Linux** (for Windows see [docs/windows.md](docs/windows.md))
+- A **data-capable USB-C cable**
+- Speaker on the same LAN as the host
 
 ## Steps
 
@@ -97,22 +98,31 @@ SLOT=0 bash flash_slot.sh ../work/build
 
 When prompted: unplug power, run the script, plug power back in.
 
-### 3. Cross-compile shairport-sync + nqptp
+### 3. Get shairport-sync + nqptp (no compilation needed)
+
+```bash
+bash scripts/fetch-dist.sh     # downloads the prebuilt armhf bundle (29 MB), SHA-256 checked
+```
+
+The bundle lives in [Releases](https://github.com/ZhKagoo/Xiaomi-OH2P-Airplay2/releases) and unpacks into `work/dist/`. These are **armhf binaries for the speaker**, independent of your host OS: the copy built on macOS and the copy downloaded on Windows are the same thing — no need to rebuild on your own machine.
+
+Only rebuild if you change the sources:
 
 ```bash
 bash scripts/fetch-sources.sh
 bash scripts/build-armhf.sh
 ```
 
-Uses an armv7 Debian stretch container; the first run also builds `libplist 2.3.0`. Output lands in `work/dist/`.
+Uses an armv7 Debian stretch container; the first run also builds `libplist 2.3.0`.
 
 ### 4. Deploy to the speaker
 
 ```bash
-SPEAKER_IP=<speaker-ip> bash deploy/install.sh
+SPEAKER_IP=<speaker-ip> SPEAKER_PW=<root-password> bash deploy/install.sh
+# add --dry-run to see the commands first
 ```
 
-Copies binaries, config and ~96 shared libraries to `/data/airplay/`, then starts `nqptp` and `shairport-sync`.
+Copies binaries, config and ~95 shared libraries to `/data/airplay/`, points mDNS at the system `libdns_sd`, then starts `nqptp` and `shairport-sync`. The password can also go in `work/root-password.txt`; without `sshpass` the script uses SSH keys.
 
 ### 5. Autostart
 
@@ -145,8 +155,8 @@ volume_control_profile = "dasl_tapered";
 ```
 firmware/   flashing scripts & patches (from zongzhu-bot, MIT)
 deploy/     deploy script, shairport-sync config, init.sh
-scripts/    cross-compilation & source fetching
-docs/       development notes
+scripts/    cross-compilation, source fetching, prebuilt bundle & flashing tool downloads
+docs/       development notes, Windows test report
 ```
 
 ## Credits

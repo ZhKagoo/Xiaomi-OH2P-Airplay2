@@ -43,7 +43,7 @@ iPhone ──Wi-Fi──> shairport-sync ──> ALSA dmixer ──────�
 | nqptp | 最新版 |
 | 主机 | macOS（Apple Silicon） |
 
-**其他型号/固件没有验证过，不要直接照搬。** 以上流程**仅在 macOS（Apple Silicon）上完整实现过，Windows 未测试**，不确定能否实现。
+**其他型号/固件没有验证过，不要直接照搬。** 以上流程**仅在 macOS（Apple Silicon）上完整实现过**。**Windows 上镜像构建也能跑通**（用 MSYS2 装 `python/patch/openssl/squashfs-tools`，脚本会把 NTFS 存不下的符号链接、设备节点和权限位按官方清单还原回去）；二进制直接用 Releases 里的预编译包，**不用在 Windows 上编译**；只有改源码自己编时才需要 WSL2 或一台 Linux。详见 [docs/windows.md](docs/windows.md)。
 
 ## 风险（务必读）
 
@@ -56,12 +56,15 @@ iPhone ──Wi-Fi──> shairport-sync ──> ALSA dmixer ──────�
 ## 前提
 
 - Xiaomi 智能音箱 Pro（OH2P，底部标签确认），固件 1.62.2
-- Mac（Apple Silicon），**能传数据的 USB-C 线**
-- 音箱已配网，和 Mac 在同一局域网
+- 电脑：**macOS、Windows 或 Linux 都行**（Windows 的差异见 [docs/windows.md](docs/windows.md)）
+- **能传数据的 USB-C 线**
+- 音箱已配网，和电脑在同一局域网
 
 ## 步骤（建议直接丢给Agent帮忙完成就好）
 
-### 0. 准备环境（Mac）
+### 0. 准备环境
+
+macOS：
 
 ```bash
 brew install squashfs libusb libusb-compat zig
@@ -69,6 +72,9 @@ python3 -m venv .venv
 .venv/bin/pip install pyusb
 bash scripts/fetch-update.sh   # 下载 Amlogic update 工具并校验 SHA-256
 ```
+
+Windows：步骤和 macOS 一样，只是工具换成 MSYS2 的，刷机工具换成 `update.exe`——
+见 [docs/windows.md](docs/windows.md)，对应的脚本是 `bash scripts/fetch-update-windows.sh`。
 
 ### 1. 零风险验证（不碰音箱）
 
@@ -97,7 +103,15 @@ SLOT=0 bash flash_slot.sh ../work/build    # 刷没在用的那一边
 
 刷机时：拔电 → 运行脚本 → 看到"等待设备"后插电。
 
-### 3. 编译 shairport-sync + nqptp
+### 3. 拿到 shairport-sync + nqptp（不用自己编译）
+
+```bash
+bash scripts/fetch-dist.sh     # 下预编译包（armhf，29MB），按 SHA-256 校验
+```
+
+预编译包在 [Releases](https://github.com/ZhKagoo/Xiaomi-OH2P-Airplay2/releases) 里，解开到 `work/dist/`。二进制是给**音箱**编的 armhf 程序，和你电脑是什么系统无关——macOS 上编的、Windows 上下载的，是同一份东西，**不需要在自己的系统上重新编译**。
+
+想从源码编（改代码、换 shairport-sync 版本）才需要这一步：
 
 ```bash
 bash scripts/fetch-sources.sh
@@ -109,12 +123,15 @@ bash scripts/build-armhf.sh
 ### 4. 部署到音箱
 
 ```bash
-SPEAKER_IP=<音箱IP> bash deploy/install.sh
+SPEAKER_IP=<音箱IP> SPEAKER_PW=<root密码> bash deploy/install.sh
+# 想先看它会做什么：加 --dry-run
 ```
 
-脚本会传二进制、配置、依赖库到 `/data/airplay/`，并启动 `nqptp` + `shairport-sync`。
+脚本会传二进制、配置、依赖库到 `/data/airplay/`，把 mDNS 指向系统自带的 `libdns_sd`，并启动 `nqptp` + `shairport-sync`。密码也可以写在 `work/root-password.txt`，或者改用 SSH 密钥（不装 sshpass 时自动走密钥）。
 
 ### 5. 开机自启
+
+`deploy/install.sh` 已经顺手把 `init.sh` 传过去了，这一步一般不用做；要手动再来一次：
 
 ```bash
 scp -O deploy/init.sh root@<音箱IP>:/data/init.sh
@@ -159,11 +176,12 @@ firmware/    刷机脚本与补丁（源自 zongzhu-bot，MIT）
   backup_readonly.sh  只读备份
   flash_slot.sh    写 A/B 的一边
   aml_wait.py      等待 Amlogic 刷机模式
+  sqfs_meta_fix.py Windows 上按官方清单修补符号链接 / 设备节点 / 权限位
   patches/         开 SSH / root / 关 OTA / 开机自启
   tools/update     Amlogic update 工具（用 scripts/fetch-update.sh 下载，仓库不分发）
 deploy/      部署脚本、shairport-sync 配置、init.sh
-scripts/     交叉编译与拉源码
-docs/        开发记录
+scripts/     交叉编译、拉源码、下预编译包、下刷机工具
+docs/        开发记录、Windows 实测报告
 ```
 
 ## 致谢
