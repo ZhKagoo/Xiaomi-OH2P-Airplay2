@@ -1,8 +1,8 @@
-# 在 Windows 上运行（实测报告）
+# 在 Windows 上运行（构建实测；刷机/部署未真机验证）
 
-**TL;DR (English):** Windows works end to end. The patched image builds natively with MSYS2 (all 2117 squashfs entries — 671 symlinks, the `dev/console` node, every permission bit — match the official image except the 8 patched files). The armhf binaries come from the prebuilt bundle in Releases (`scripts/fetch-dist.sh`) — nothing needs to be compiled on Windows, because they target the speaker, not the host. Flashing uses Amlogic's `update.exe`; deployment uses MSYS2's `ssh`/`scp`/`sshpass` (or plain SSH keys). Rebuilding from source is the only step that still needs WSL2 or a Linux box.
+**TL;DR (English):** Windows image build works natively. Flashing and deployment are scripted, but **not yet verified on a real speaker**. The patched image builds natively with MSYS2 (all 2117 squashfs entries — 671 symlinks, the `dev/console` node, every permission bit — match the official image except the 8 patched files). The armhf binaries come from the prebuilt bundle in Releases (`scripts/fetch-dist.sh`) — nothing needs to be compiled on Windows, because they target the speaker, not the host. Flashing uses Amlogic's `update.exe`; deployment uses MSYS2's `ssh`/`scp`/`sshpass` (or plain SSH keys). Rebuilding from source is the only step that still needs WSL2 or a Linux box.
 
-**结论：Windows 现在能从头走到尾。**
+**结论：Windows 上的镜像构建已完整跑通；刷机和部署脚本已就绪，但尚未在真实音箱上验证。**
 
 | 步骤 | Windows 状态 |
 |---|---|
