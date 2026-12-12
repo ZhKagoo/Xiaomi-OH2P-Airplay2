@@ -56,21 +56,47 @@ done
 
 echo "== 打包"
 # 参数同 open-xiaoai client-patch；/dev/console 普通用户解不出来，用 -p 补上
+PSEUDO=(-p "dev/console c 600 0 0 5 1")
+# Windows（MSYS2 / NTFS）存不了符号链接和设备节点：unsquashfs 会把链接解成副本或直接跳过，
+# 打回去条目数就变了。先按官方镜像的清单把它们找回来，交给 mksquashfs 的 pseudo 文件。
+case "$(uname -s)" in
+  MSYS*|MINGW*|CYGWIN*)
+    python3 -I "$HERE/sqfs_meta_fix.py" "$OUT/extracted/root.squashfs" "$OUT/rootfs-patched" "$OUT/pseudo.txt"
+    PSEUDO=(-pf "$OUT/pseudo.txt")
+    ;;
+esac
 mksquashfs "$OUT/rootfs-patched" "$OUT/root-patched.squashfs" -comp xz -b 131072 -noappend -all-root \
-  -always-use-fragments -no-xattrs -no-exports -p "dev/console c 600 0 0 5 1" -quiet -no-progress
+  -always-use-fragments -no-xattrs -no-exports "${PSEUDO[@]}" -quiet -no-progress
 size=$(wc -c < "$OUT/root-patched.squashfs" | tr -d ' ')
 [ "$size" -le "$SYSTEM_MAX" ] || { echo "镜像 $size 字节，超过分区大小 $SYSTEM_MAX"; exit 1; }
 
 echo "== 核对：和官方系统比，只能有补丁改的 8 个文件不同"
 python3 -I "$HERE/sqfs_list_diff.py" "$OUT/extracted/root.squashfs" "$OUT/root-patched.squashfs" > "$OUT/check-listing.txt"
 unsquashfs -q -no-xattrs -ignore-errors -d "$OUT/check" "$OUT/root-patched.squashfs" >/dev/null 2>&1 || true
-python3 -I "$HERE/tree_diff.py" "$OUT/rootfs" "$OUT/check" > "$OUT/check-files.txt"
+# Windows 上符号链接解不出来（会变成目标文件的副本），这些路径两边内容必然不同，
+# 从目录对比里排除；它们的类型/权限/链接目标由上面那份镜像清单核对。
+SKIP_ARG=""
+case "$(uname -s)" in
+  MSYS*|MINGW*|CYGWIN*)
+    unsquashfs -lls "$OUT/extracted/root.squashfs" 2>/dev/null \
+      | sed -n 's/^l[^ ]* .* squashfs-root\(.*\) -> .*/\1/p' | sed 's|^/||' > "$OUT/symlinks.txt"
+    SKIP_ARG="$OUT/symlinks.txt"
+    ;;
+esac
+python3 -I "$HERE/tree_diff.py" "$OUT/rootfs" "$OUT/check" ${SKIP_ARG:+"$SKIP_ARG"} > "$OUT/check-files.txt"
 cat "$OUT/check-files.txt"
 expected=$(printf '%s\n' bin/flash.sh bin/ota etc/inittab etc/init.d/dropbear etc/init.d/wireless \
   etc/pam.d/common-auth etc/rc.local etc/shadow | LC_ALL=C sort)
 got=$(awk '$1 == "改动" {print $2} $1 != "改动" {print "意外：" $0}' "$OUT/check-files.txt" | LC_ALL=C sort)
 [ "$got" = "$expected" ] || { echo "改动的文件和预期不一样，不要刷这个镜像"; exit 1; }
 grep -q "^条目数 \([0-9]*\) -> \1$" "$OUT/check-listing.txt" || { echo "条目数变了，不要刷这个镜像"; cat "$OUT/check-listing.txt"; exit 1; }
+# 清单里变动的条目也只能是这 7 个（etc/shadow 内容变了但长度没变，清单上看不出来）：
+# 多出来的说明权限 / 属主 / 链接目标 / 设备号被改坏了
+expected_listing=$(printf '%s\n' bin/flash.sh bin/ota etc/inittab etc/init.d/dropbear etc/init.d/wireless \
+  etc/pam.d/common-auth etc/rc.local | LC_ALL=C sort)
+changed_paths=$(tail -n +2 "$OUT/check-listing.txt" | cut -d' ' -f1 | sed 's|^/||' | LC_ALL=C sort)
+[ "$changed_paths" = "$expected_listing" ] \
+  || { echo "清单里变动的条目和预期不一样，不要刷这个镜像"; cat "$OUT/check-listing.txt"; exit 1; }
 line=$(head -1 "$OUT/check/etc/shadow" | cut -d: -f2)
 [ "$(printf '%s' "$SPEAKER_ROOT_PASSWORD" | openssl passwd -1 -salt "$(echo "$line" | cut -d'$' -f3)" -stdin)" = "$line" ] \
   || { echo "shadow 里的密码串验证不过"; exit 1; }
