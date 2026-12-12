@@ -11,7 +11,7 @@ Turn a **Xiaomi Smart Speaker Pro (model OH2P)** into a native **AirPlay 2** rec
 | Item | Result |
 |---|---|
 | AirPlay 2 | ✅ Works from iPhone / Mac |
-| Latency | ~0.5 s (AirPlay 2 buffered mode), subjectively "almost none" |
+| Latency | Under **1 second** in practice (AirPlay 2 buffered mode) |
 | Volume | Adjustable from the iPhone; tuned so the first notch is not deafening |
 | Xiaoai features | ✅ Voice, music, Bluetooth, DLNA all kept |
 | Audio coexistence | AirPlay and Xiaoai share the ALSA `dmix` mixer |

@@ -26,7 +26,7 @@
 - [x] mDNS 用系统 `libdns_sd.so`（avahi 兼容层注册失败）
 - [x] nqptp 监听 UDP 319/320
 - [x] shairport-sync 监听 TCP 7000
-- [x] iPhone 投送成功，延迟约 0.5s
+- [x] iPhone 投送成功，实测延迟 1 秒内
 - [x] 音量映射调到 `range=60 / max=-14dB / dasl_tapered`
 - [x] 小爱语音与 AirPlay 音量互不影响
 - [x] `/data/init.sh` 开机自启
