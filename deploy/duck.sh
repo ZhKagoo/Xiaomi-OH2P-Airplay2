@@ -1,11 +1,13 @@
 #!/bin/sh
-# 小爱对话时降低 AirPlay 音量（mico_aivs_lab CPU 检测，低阈值+长保持，覆盖“听”的阶段）
+# 小爱对话时降低 AirPlay 音量（0.5 秒采样，双阈值滞回）
+#   未 duck：增量 >6 进入
+#   已 duck：增量 >2 保持；连续 4 次（2 秒）<2 退出
 LOG=/data/airplay/duck.log
 DUCK=85
 NORMAL=100
 prev=0
-last_active=0
 ducked=0
+below=0
 
 total_cpu() {
   t=0
@@ -21,18 +23,26 @@ while true; do
   cur=$(total_cpu)
   delta=$((cur - prev))
   prev=$cur
-  now=$(date +%s)
 
-  if [ "$delta" -gt 3 ]; then
-    last_active=$now
-    if [ "$ducked" -eq 0 ]; then
+  if [ "$ducked" -eq 0 ]; then
+    if [ "$delta" -gt 6 ]; then
       amixer -c 0 sset airplay_vol "$DUCK%" >/dev/null 2>&1
+      echo "$(date "+%Y-%m-%d %H:%M:%S") duck ($delta)" >> "$LOG"
       ducked=1
+      below=0
     fi
-  elif [ "$ducked" -eq 1 ] && [ $((now - last_active)) -ge 2 ]; then
-    amixer -c 0 sset airplay_vol "$NORMAL%" >/dev/null 2>&1
-    echo "$(date "+%Y-%m-%d %H:%M:%S") restore" >> "$LOG"
-    ducked=0
+  else
+    if [ "$delta" -gt 2 ]; then
+      below=0
+    else
+      below=$((below + 1))
+      if [ "$below" -ge 4 ]; then
+        amixer -c 0 sset airplay_vol "$NORMAL%" >/dev/null 2>&1
+        echo "$(date "+%Y-%m-%d %H:%M:%S") restore" >> "$LOG"
+        ducked=0
+        below=0
+      fi
+    fi
   fi
   sleep 0.5
 done
