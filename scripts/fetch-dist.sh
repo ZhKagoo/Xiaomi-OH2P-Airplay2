@@ -12,11 +12,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VER=${1:-v1.0.3}
+VER=${1:-v1.0.4}
 NAME="oh2p-airplay2-${VER#v}-armhf"
 URL="https://github.com/ZhKagoo/Xiaomi-OH2P-Airplay2/releases/download/$VER/$NAME.tar.gz"
-# 1.0.3 的 SHA-256（换了版本记得一起改）
-SHA256=da0070e4546728998d831c2d2df752817d9e3d8b15d8e6411b34f78c18596e66
+# 1.0.4 的 SHA-256（换了版本记得一起改）
+SHA256=eb45ca3146c43705ecaa4a7848af71bfcd162b23606c9b28e48e236cda3a80be
 
 mkdir -p work
 TGZ="work/$NAME.tar.gz"
