@@ -187,13 +187,48 @@ volume_control_profile = "dasl_tapered";  // 按感知响度映射
 
 日志：`/data/airplay/duck.log`（记录每次 duck/restore 和触发值）。
 
-## 进程看护
+## 进程看护与广播自愈
 
-`nqptp` 或 `shairport-sync` 崩溃后不会自动恢复（表现为 iPhone 搜不到，或降级成 AirPlay 1）。`deploy/watchdog.sh` 每 20 秒检查一次，挂了自动拉起：
+`nqptp` 或 `shairport-sync` 崩溃后不会自动恢复（表现为 iPhone 搜不到，或降级成 AirPlay 1）。`deploy/watchdog.sh` 每 20 秒检查一次，挂了自动拉起。从 v1.0.4 起它还负责 **AirPlay 广播自愈**：
 
-- 重启记录：`/data/airplay/watchdog.log`
+- 小米固件的 `mdnsd` 被 `procd` 重启后（常见于路由器定时重启、夜间网络波动），它内存里的注册表会清空，shairport 不会自动重新注册 → 列表里看不到音箱。watchdog 每 20 秒比对 `mdnsd` 的 PID/启动时间 + wlan0 IP，一变就在 20 秒内重启 shairport 重新注册；另外每天 05:00 做一次兜底刷新。
+- 重启记录：`/data/airplay/watchdog.log`（`re-register AirPlay`、`daily refresh`、`shairport down, restart`）
 - 由 `init.sh` 开机启动
-- 注意：watchdog 只保证恢复，不解决崩溃根因
+
+## 常见问题
+
+### iPhone 开着 VPN / 代理时，第一次点投送一直转圈然后失败
+
+**现象**：AirPlay 列表里能看到音箱，点上去转圈几十秒后失败、自动退回手机播放；再点一次通常就秒连。音箱本身完全正常（mDNS、7000 端口、pair-setup、PTP 都是毫秒级响应；抓包能看到失败那几次 iPhone 根本没向音箱发 TCP 连接）。
+
+**原因**：iPhone 开着 VPN / 代理（包括「Wi-Fi → 配置代理」指向电脑上的 Clash/FlClash 等）时，iOS 的 AirPlay 连接会被卡住；关掉 VPN/代理后第一次点就能连上。Apple 官方也说明 VPN、代理和第三方安全软件会影响 AirPlay 与接续互通。
+
+**解决**（任选其一）：
+
+- 投送时关掉 iPhone 的 VPN/代理（最简单）；
+- 让 VPN/代理**绕过局域网**：在 iPhone 的代理 App 里打开「绕过局域网 / 本地网络」，或在电脑上的 Clash/mihomo 里把直连规则放到规则最前面（Clash 的规则模式**不会自动**绕过局域网，取决于规则表）：
+
+  ```yaml
+  - DOMAIN-SUFFIX,local,DIRECT
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR6,fe80::/10,DIRECT,no-resolve
+  - IP-CIDR6,fc00::/7,DIRECT,no-resolve
+  - IP-CIDR6,2409:8a2b::/32,DIRECT,no-resolve   # 按自己宽带的 IPv6 前缀改
+  ```
+
+  如果用的是 fake-ip DNS，还要在 `dns.fake-ip-filter` 里加上 `+.local`，否则 `.local` 域名可能被解析成假 IP 或解析失败。
+
+> 判断方法：关掉 VPN/代理后第一次点投送能直接成功，就是它；音箱侧不需要做任何改动。常见代理软件（如 FlClash）设置里有「局域网直连 / LAN direct」「绕过私有地址」之类的开关，打开即可。
+
+### 早上起来 AirPlay 列表里看不到音箱（路由器重启后）
+
+路由器定时重启 → 网络短暂断开 → 小米固件的 `mdnsd` 被重启 → AirPlay 广播丢失。v1.0.4 起 `watchdog.sh` 会在 `mdnsd` 变化后 20 秒内自动重启 shairport 重新注册，并每天 05:00 兜底刷新一次，不需要手动处理。看 `/data/airplay/watchdog.log` 里有没有 `re-register AirPlay`。
+
+### 以前能搜到，换网络/路由器后就搜不到
+
+shairport 的 mDNS 注册绑在网络接口上，换网或路由器重启后旧注册可能失效。用 v1.0.4 及以后的包会自动恢复；旧版本手动重启一次 shairport 即可。
 
 ## 已知限制
 

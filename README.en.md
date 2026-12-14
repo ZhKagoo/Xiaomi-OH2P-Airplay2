@@ -143,6 +143,34 @@ volume_max_db = -14.0;
 volume_control_profile = "dasl_tapered";
 ```
 
+## Troubleshooting
+
+### First AirPlay tap spins and fails when the iPhone has a VPN / proxy enabled
+
+**Symptom**: the speaker shows up in the AirPlay list, but the first tap spins for tens of seconds and fails (falling back to the phone); tapping again usually connects instantly. The speaker itself is healthy — mDNS answers, port 7000, pair-setup and PTP all respond in milliseconds, and a packet capture shows the iPhone never sends a TCP packet to the speaker during the failed attempt.
+
+**Cause**: with a VPN / proxy enabled on the iPhone (including the Wi-Fi HTTP proxy pointing at Clash/FlClash on a computer), iOS stalls the AirPlay connection. Turning the VPN/proxy off makes the first tap work. Apple also warns that VPNs, proxies and third-party security software can break AirPlay and Continuity.
+
+**Fix**: turn the VPN/proxy off while casting, or make it bypass the local network. Clash/mihomo's rule mode does **not** bypass LAN automatically — add DIRECT rules at the very top of your rule list:
+
+```yaml
+- DOMAIN-SUFFIX,local,DIRECT
+- IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+- IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+- IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+- IP-CIDR6,fe80::/10,DIRECT,no-resolve
+- IP-CIDR6,fc00::/7,DIRECT,no-resolve
+- IP-CIDR6,2409:8a2b::/32,DIRECT,no-resolve   # replace with your ISP's IPv6 prefix
+```
+
+If you use fake-ip DNS, also add `+.local` to `dns.fake-ip-filter`. Proxy apps such as FlClash also have a "LAN direct / bypass private addresses" toggle — turn it on.
+
+> Quick check: with the VPN/proxy off, the first tap connects immediately — that's the cause; nothing needs to change on the speaker.
+
+### The speaker disappears from the AirPlay list after a router reboot
+
+When the router reboots, Xiaomi's `mdnsd` is restarted and loses the AirPlay mDNS registration. Since v1.0.4, `watchdog.sh` detects the change and restarts shairport to re-register within 20 s, plus a daily 05:00 refresh. Check `/data/airplay/watchdog.log` for `re-register AirPlay`.
+
 ## Known limitations
 
 - `uuid_generate_sha1` does not exist in the target's libuuid 1.3.0; the build script patches a Linux OpenSSL SHA-1 fallback.
