@@ -222,6 +222,8 @@ volume_control_profile = "dasl_tapered";  // 按感知响度映射
 
 > 判断方法：关掉 VPN/代理后第一次点投送能直接成功，就是它；音箱侧不需要做任何改动。常见代理软件（如 FlClash）设置里有「局域网直连 / LAN direct」「绕过私有地址」之类的开关，打开即可。
 
+**实测案例（FlClash 作为 iPhone 的 Wi-Fi 代理）**：订阅规则里其实有 LAN 直连，但排在 500 多条规则的末尾，而且只写了 `fe80::/10`、没有全球 IPv6 直连，fake-ip DNS 也没排除 `.local`——所以 iPhone 开着代理时第一次投送会卡住超时。把上面那几条直连规则放到规则最前面、fake-ip-filter 加上 `+.local`、并打开 FlClash 的「绕过私有地址」后，**开着 VPN/代理第一次点投送也秒连**。
+
 ### 早上起来 AirPlay 列表里看不到音箱（路由器重启后）
 
 路由器定时重启 → 网络短暂断开 → 小米固件的 `mdnsd` 被重启 → AirPlay 广播丢失。v1.0.4 起 `watchdog.sh` 会在 `mdnsd` 变化后 20 秒内自动重启 shairport 重新注册，并每天 05:00 兜底刷新一次，不需要手动处理。看 `/data/airplay/watchdog.log` 里有没有 `re-register AirPlay`。
