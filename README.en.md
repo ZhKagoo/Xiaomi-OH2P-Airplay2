@@ -165,6 +165,8 @@ volume_control_profile = "dasl_tapered";
 
 If you use fake-ip DNS, also add `+.local` to `dns.fake-ip-filter`. Proxy apps such as FlClash also have a "LAN direct / bypass private addresses" toggle — turn it on.
 
+**Real-world case (FlClash as the iPhone's Wi-Fi proxy)**: the subscription rules did contain LAN DIRECT entries, but they sat at the very end of 500+ rules, only covered `fe80::/10` (no global IPv6), and the fake-ip DNS filter did not exclude `.local` — so the first AirPlay tap stalled while the proxy was on. With the DIRECT rules above moved to the top, `+.local` in the fake-ip filter, and FlClash's "bypass private addresses" enabled, the first tap connects instantly even with the VPN/proxy on.
+
 > Quick check: with the VPN/proxy off, the first tap connects immediately — that's the cause; nothing needs to change on the speaker.
 
 ### The speaker disappears from the AirPlay list after a router reboot
