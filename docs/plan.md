@@ -39,7 +39,8 @@
 
 ## 可选需求
 
-- [ ] 小爱说话时自动 duck AirPlay 音量（方案 A：监听 `/tmp/mis_audio.fifo`，需改 `asound.conf` 加独立 softvol）
+- [x] 小爱说话时自动 duck AirPlay 音量（`deploy/duck.sh`：monitor `mico_aivs_lab` CPU，`airplay_vol` 85% 双阈值滞回）
+- [x] 超级小爱（MiMo）长回答响度补偿（`SpeakStream` / 流式 TTS 源音频比普通回答小约 6 dB；播放时临时把 `mysoftvol` +30 级 = +6 dB，见 `deploy/duck.sh`）
 
 ## 踩过的坑
 

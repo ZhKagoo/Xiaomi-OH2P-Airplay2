@@ -166,26 +166,27 @@ volume_control_profile = "dasl_tapered";  // 按感知响度映射
 
 改完重启 shairport-sync 即可。
 
-## 小爱说话时自动降低 AirPlay 音量（默认启用）
+## 小爱说话时自动降低 AirPlay 音量 + 超级小爱长回答响度补偿（默认启用）
 
-`deploy/duck.sh` 监控 `mico_aivs_lab`（小爱语音服务的 CPU 活动）：
+`deploy/duck.sh` 做两件事，互不干扰：
 
-- 检测到小爱在对话/出声 → AirPlay 音量降到 **90%**
-- 静默 **1 秒** 后恢复 100%
-- 日志：`/data/airplay/duck.log`
+### 1. AirPlay ducking
 
-实现上，AirPlay 走独立的 `airplay_vol`（见 `deploy/asound.conf` 里的 `pcm.airplay`），不碰小爱自己的 `mysoftvol`；因为系统分区只读，shairport 启动脚本用 `ALSA_CONFIG_PATH=/data/airplay/asound.conf` 加载这份配置。
+监控 `mico_aivs_lab`（小爱语音服务）的 CPU 活动：
 
-`deploy/duck.sh` 监控 `mico_aivs_lab` 的 CPU，采用双阈值滞回（0.5 秒采样）：
+- 检测到小爱在对话/出声 → AirPlay 音量降到 **85%**
+- 静默约 **2 秒**（连续 4 次采样 <2）后恢复 100%
+- 采用双阈值滞回（0.5 秒采样）：**进入** 增量 >6（防待机偶发尖峰误触发）；**保持** 增量 >2（覆盖小爱“听你说话”的阶段）；**退出** 连续 4 次 <2
 
-- **进入**：增量 >6（防待机时的偶发尖峰误触发）
-- **保持**：增量 >2（覆盖小爱“听你说话”的阶段）
-- **退出**：连续 4 次（约 2 秒）<2
-- AirPlay 音量：85%
+AirPlay 走独立的 `airplay_vol`（见 `deploy/asound.conf` 里的 `pcm.airplay`），只影响 AirPlay，不碰小爱自己的音量。系统分区只读，所以 shairport 启动脚本用 `ALSA_CONFIG_PATH=/data/airplay/asound.conf` 加载这份配置。
 
-`deploy/asound.conf` 提供独立的 `airplay_vol`，只影响 AirPlay，不碰小爱自己的音量；系统分区只读，所以 shairport 启动脚本用 `ALSA_CONFIG_PATH=/data/airplay/asound.conf` 加载它。
+### 2. 超级小爱（MiMo）长回答响度补偿
 
-日志：`/data/airplay/duck.log`（记录每次 duck/restore 和触发值）。
+普通回答的 TTS 走 `tts_token`，超级小爱（MiMo 大模型）的长回答走 `SpeakStream` / `stream_tts_async_url` 流式 TTS——两条云端 TTS 的响度没对齐：实测同一次对话里，普通回答的音频峰值 **0 dBFS**，长回答峰值只有 **-6.2 dBFS**、RMS 低 **7.8 dB**。所以长回答听起来明显更小声（**不是 ducking 压的**：ducking 只改 `airplay_vol`，`mysoftvol`/`notifyvol`/`Master` 全程不变）。
+
+`duck.sh` 会检查 `/tmp/mico_aivs_lab/instruction.log` 里当前这条 `Speak` 类指令是不是 `SpeakStream`，并在 `mediaplayer` 正在播放时把 **`mysoftvol` 临时 +30 级**（softvol 每级 0.2 dB → **+6 dB**），把长回答的峰值补回约 0 dBFS；播完或切回普通回答立即恢复原值，播放中用户调了音量则以新值为基准重算。这一路只动小爱自己的 `mysoftvol`，不影响 `airplay_vol`。
+
+日志：`/data/airplay/duck.log`（`duck` / `restore` / `stream boost` / `stream boost restore`）。
 
 ## 进程看护与广播自愈
 
