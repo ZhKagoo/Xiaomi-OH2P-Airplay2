@@ -39,7 +39,7 @@
 
 ## 可选需求
 
-- [x] 小爱说话时自动 duck AirPlay 音量（`deploy/duck.sh`：monitor `mico_aivs_lab` CPU，`airplay_vol` 85% 双阈值滞回）
+- [x] 小爱说话时自动 duck AirPlay 音量（`deploy/duck.sh`：监控 `mico_aivs_lab` CPU，`airplay_vol` 85% 双阈值滞回）
 - [x] 超级小爱（MiMo）长回答响度补偿（`SpeakStream` / 流式 TTS 源音频比普通回答小约 6 dB；播放时临时把 `mysoftvol` +30 级 = +6 dB，见 `deploy/duck.sh`）
 
 ## 踩过的坑
@@ -57,3 +57,4 @@
 | SSH 后台进程被杀 | 用 `start-stop-daemon -S -b` |
 | avahi 兼容层 mDNS 注册失败（-65537） | 改用系统 `libdns_sd.so` |
 | 手机一格音量太响 | `volume_max_db` 逐级降到 -14.0 |
+| macOS 新版 OpenSSH 与 dropbear 2017.75 在 KEX 阶段被断开 | 用 paramiko（允许 ssh-rsa host key + legacy KEX）连；旧 OpenSSH 客户端也可 |
