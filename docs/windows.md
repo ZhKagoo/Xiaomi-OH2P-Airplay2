@@ -52,7 +52,7 @@
 所以 README 的第 3 步对绝大多数人是"下载"，不是"编译"：
 
 ```bash
-bash scripts/fetch-dist.sh        # v1.0.4，29.4MB，SHA-256 eb45ca31…
+bash scripts/fetch-dist.sh        # v1.0.5，29.4MB，SHA-256 02b5136e…
 ```
 
 只有想改源码、换 shairport-sync 版本时才需要编，那时候还是用 WSL2 或一台 Linux（要 armv7 容器），见文末。
