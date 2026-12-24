@@ -172,11 +172,11 @@ volume_control_profile = "dasl_tapered";  // 按感知响度映射
 
 ### 1. AirPlay ducking
 
-监控 `mico_aivs_lab`（小爱语音服务）的 CPU 活动：
+`duck.sh` 每 0.5 秒采样一次 `mico_aivs_lab`（小爱语音服务）的 CPU 活动增量，用双阈值滞回判断小爱是否在对话/出声：
 
-- 检测到小爱在对话/出声 → AirPlay 音量降到 **85%**
-- 静默约 **2 秒**（连续 4 次采样 <2）后恢复 100%
-- 采用双阈值滞回（0.5 秒采样）：**进入** 增量 >6（防待机偶发尖峰误触发）；**保持** 增量 >2（覆盖小爱“听你说话”的阶段）；**退出** 连续 4 次 <2
+- **进入**：增量 >6 → 把 `airplay_vol` 降到 **85%**（阈值较高，避免待机偶发尖峰误触发）
+- **保持**：ducking 期间增量 >2 → 保持压低状态（覆盖小爱“听你说话”的阶段），并把静默计数清零
+- **退出**：连续 4 次采样增量 ≤2（约 2 秒）→ 恢复 100%
 
 AirPlay 走独立的 `airplay_vol`（见 `deploy/asound.conf` 里的 `pcm.airplay`），只影响 AirPlay，不碰小爱自己的音量。系统分区只读，所以 shairport 启动脚本用 `ALSA_CONFIG_PATH=/data/airplay/asound.conf` 加载这份配置。
 

@@ -147,8 +147,19 @@ volume_control_profile = "dasl_tapered";
 
 `deploy/duck.sh` (installed by `deploy/install.sh` and started from `init.sh`) does two independent things:
 
-- **AirPlay ducking**: watches the CPU activity of `mico_aivs_lab` and lowers `airplay_vol` to 85% while Xiaoai is talking; restores 100% about 2 s after it goes quiet. AirPlay has its own `airplay_vol` softvol (`pcm.airplay` in `deploy/asound.conf`), so Xiaoai's own volume is never touched.
-- **Long-answer gain compensation**: short Xiaoai replies play a pre-synthesised `tts_token` clip (peak 0 dBFS), while Super Xiaoai / MiMo long answers use the `SpeakStream` / `stream_tts_async_url` streaming TTS, whose source audio is about 6 dB quieter (measured: peak -6.2 dBFS, RMS 7.8 dB lower). This is a Xiaomi cloud TTS loudness difference, not a ducking side effect. While a `SpeakStream` answer is playing, `duck.sh` temporarily raises `mysoftvol` by 30 steps (+6 dB; softvol is 0.2 dB/step) and restores the previous value as soon as playback ends or a normal `Speak` answer starts.
+### 1. AirPlay ducking
+
+Every 0.5 s, `duck.sh` samples the CPU-time delta of `mico_aivs_lab` (the Xiaoai voice service) and uses two-threshold hysteresis to decide whether Xiaoai is talking:
+
+- **Enter**: delta > 6 → lower `airplay_vol` to **85%** (the higher threshold avoids false triggers from idle spikes)
+- **Hold**: while ducked, delta > 2 keeps it ducked (this covers the phase where Xiaoai is listening to you) and resets the quiet counter
+- **Exit**: four consecutive samples with delta ≤ 2 (about 2 s) → restore 100%
+
+AirPlay has its own `airplay_vol` softvol (`pcm.airplay` in `deploy/asound.conf`), so Xiaoai's own volume is never touched. The system partition is read-only, so the shairport start script loads this config with `ALSA_CONFIG_PATH=/data/airplay/asound.conf`.
+
+### 2. Super Xiaoai (MiMo) long-answer loudness compensation
+
+Short Xiaoai replies play a pre-synthesised `tts_token` clip (peak 0 dBFS), while Super Xiaoai / MiMo long answers use the `SpeakStream` / `stream_tts_async_url` streaming TTS, whose source audio is about 6 dB quieter (measured: peak -6.2 dBFS, RMS 7.8 dB lower). This is a Xiaomi cloud TTS loudness difference, not a ducking side effect. While a `SpeakStream` answer is playing, `duck.sh` temporarily raises `mysoftvol` by 30 steps (+6 dB; softvol is 0.2 dB/step) and restores the previous value as soon as playback ends or a normal `Speak` answer starts.
 
 Log: `/data/airplay/duck.log` (`duck` / `restore` / `stream boost` / `stream boost restore`).
 
